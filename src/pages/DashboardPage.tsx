@@ -1,119 +1,180 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   ClipboardCheck,
+  Compass,
   Download,
   Flame,
   Layers,
   Network,
-  RotateCcw,
+  ShieldCheck,
+  Target,
   Terminal,
-  Upload,
 } from 'lucide-react';
 import {
   Badge,
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
-  Modal,
   ProgressBar,
 } from '../components/ui';
+import { ProgressBackupModal } from '../components/features/ProgressBackupModal';
 import { useProgress } from '../context/ProgressContext';
 import { STUDY_DOMAINS } from '../data/domains';
 import { EXAM_QUESTIONS } from '../data/exams';
 import { FLASHCARDS } from '../data/flashcards';
 import { CCNA_LABS } from '../data/labs';
+import { assetUrl } from '../lib/assets';
+import { calculateReadinessScore, PASSING_SCALED_SCORE } from '../lib/examScoring';
+
+function ReadinessGauge({ percent }: { percent: number }) {
+  const radius = 50;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (percent / 100) * circumference;
+
+  const strokeColor =
+    percent >= 75
+      ? '#10b981'
+      : percent >= 45
+        ? '#06b6d4'
+        : '#f59e0b';
+
+  const labelTh =
+    percent >= 80
+      ? 'พร้อมลงสนามสอบ'
+      : percent >= 50
+        ? 'กำลังก้าวหน้าดี'
+        : percent > 0
+          ? 'ช่วงปูพื้นฐาน'
+          : 'เริ่มต้นเส้นทาง CCNA';
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-700/70 bg-slate-950/75 px-6 py-4 backdrop-blur-sm">
+      <div className="relative flex h-32 w-32 items-center justify-center">
+        <svg className="h-32 w-32 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke="rgba(148, 163, 184, 0.2)"
+            strokeWidth="10"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-500 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="font-mono text-3xl font-bold text-white">
+            {percent}%
+          </span>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-cyan-300">
+            Readiness
+          </span>
+        </div>
+      </div>
+      <span className="mt-1 text-xs font-medium text-slate-200">{labelTh}</span>
+    </div>
+  );
+}
 
 export function DashboardPage() {
-  const { progress, exportProgress, importProgress, resetProgress } =
-    useProgress();
-
+  const { progress } = useProgress();
   const [backupModalOpen, setBackupModalOpen] = useState(false);
-  const [importText, setImportText] = useState('');
-  const [importStatus, setImportStatus] = useState<{
-    tone: 'emerald' | 'rose';
-    message: string;
-  } | null>(null);
 
-  const subnetAccuracy =
-    progress.subnetStats.attempted > 0
-      ? Math.round(
-          (progress.subnetStats.correct / progress.subnetStats.attempted) * 100,
-        )
-      : 0;
+  const readiness = useMemo(
+    () =>
+      calculateReadinessScore({
+        progress,
+        domains: STUDY_DOMAINS,
+        labs: CCNA_LABS,
+      }),
+    [progress],
+  );
+
+  const totalSections = useMemo(
+    () => STUDY_DOMAINS.reduce((sum, d) => sum + d.sections.length, 0),
+    [],
+  );
 
   const latestExam = progress.examHistory[0];
 
-  const handleDownloadBackup = () => {
-    const json = exportProgress();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `ccna-mastery-backup-${progress.lastActiveDate}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportSubmit = () => {
-    const result = importProgress(importText);
-    if (result.ok) {
-      setImportStatus({
-        tone: 'emerald',
-        message: 'นำเข้าข้อมูลความคืบหน้าเรียบร้อยแล้ว',
-      });
-      setImportText('');
-    } else {
-      setImportStatus({
-        tone: 'rose',
-        message: result.error,
-      });
-    }
-  };
-
   return (
     <div className="space-y-6">
-      {/* Hero Telemetry Banner */}
-      <section className="noc-grid-bg relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800/90 dark:bg-[#11192c]">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-2.5">
+      {/* Hero Banner with Generated NOC Artwork & Exam Readiness Gauge */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-950 shadow-md dark:border-slate-800/90">
+        <img
+          src={assetUrl('images/hero-noc-banner.png')}
+          alt="Enterprise NOC Topology Banner"
+          className="absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#070d1b]/95 via-[#0b1428]/85 to-[#0b1428]/70" />
+
+        <div className="relative z-10 flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-7">
+          <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="cyan">CCNA 200-301 v1.1</Badge>
-              <Badge variant="emerald">Phase 1 Foundation Ready</Badge>
-              <Badge variant="slate">100% Static • Local-First</Badge>
+              <Badge variant="emerald">
+                <ShieldCheck className="h-3 w-3" />
+                Official 6-Domain Blueprint
+              </Badge>
+              <Badge variant="slate" className="border-slate-700 bg-slate-900/80 text-slate-300">
+                100% Static • Local-First
+              </Badge>
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
               ศูนย์ควบคุมการเตรียมสอบ CCNA 200-301 v1.1
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-              เรียนรู้เนื้อหาครบทั้ง 6 หมวดตามสัดส่วนข้อสอบจริงของ Cisco
-              ฝึกคำสั่ง Cisco IOS ใน CLI Lab Arena คำนวณ IPv4/VLSM Subnetting
-              และทดสอบความพร้อมในสนาม Mock Exam สองภาษา
+
+            <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+              วางแผนติวเข้มครบ 6 หมวดตามสัดส่วนข้อสอบจริงของ Cisco ฝึกพิมพ์คำสั่งใน
+              Cisco IOS CLI Simulator คำนวณ IPv4/VLSM Subnetting ให้คล่องมือ
+              และประเมินความพร้อมในสนาม Mock Exam สองภาษา
             </p>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link to="/study">
+                <Button variant="primary">
+                  <BookOpen className="h-4 w-4" />
+                  <span>เริ่มเรียน 6 หมวด</span>
+                </Button>
+              </Link>
+              <Link to="/exam">
+                <Button
+                  variant="secondary"
+                  className="border border-slate-700 bg-slate-900/90 text-slate-100 hover:bg-slate-800"
+                >
+                  <ClipboardCheck className="h-4 w-4 text-cyan-400" />
+                  <span>เข้าสนามสอบจำลอง</span>
+                </Button>
+              </Link>
+              <Button
+                variant="outline"
+                onClick={() => setBackupModalOpen(true)}
+                className="border-slate-600 bg-slate-900/70 text-slate-100 hover:border-cyan-400 hover:bg-slate-800/90"
+              >
+                <Download className="h-4 w-4" />
+                <span>Backup / Restore JSON</span>
+              </Button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link to="/study">
-              <Button variant="primary">
-                <BookOpen className="h-4 w-4" />
-                <span>เริ่มเรียน 6 หมวด</span>
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setImportStatus(null);
-                setBackupModalOpen(true);
-              }}
-            >
-              <Download className="h-4 w-4" />
-              <span>Backup / Restore JSON</span>
-            </Button>
+          <div className="flex shrink-0 flex-col items-center gap-3 sm:flex-row lg:flex-col">
+            <ReadinessGauge percent={readiness.overallReadinessPercent} />
           </div>
         </div>
       </section>
@@ -123,276 +184,303 @@ export function DashboardPage() {
         <Card>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              บทเรียนที่เรียนจบ
+              ความคืบหน้าบทเรียน (30%)
             </span>
             <BookOpen className="h-4 w-4 text-cyan-500" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
             {progress.completedSections.length}
+            {totalSections > 0 ? ` / ${totalSections}` : ''}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            ครอบคลุม 6 Domains ตาม Blueprint ล่าสุด
-          </p>
+          <div className="mt-2.5">
+            <ProgressBar value={readiness.studyPercent} size="sm" tone="cyan" showValue />
+          </div>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              CLI Labs ที่ผ่านแล้ว
+              CLI Labs ที่ผ่านแล้ว (25%)
             </span>
             <Terminal className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
             {progress.completedLabs.length} / {CCNA_LABS.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            จำลอง Cisco IOS CLI & Verification
-          </p>
+          <div className="mt-2.5">
+            <ProgressBar value={readiness.labPercent} size="sm" tone="emerald" showValue />
+          </div>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              ความแม่นยำ Subnetting
+              ความแม่นยำ Subnetting (15%)
             </span>
             <Network className="h-4 w-4 text-sky-500" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {subnetAccuracy}%
+            {readiness.subnetAccuracyPercent}%
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            สถิติต่อเนื่องสูงสุด {progress.subnetStats.bestStreak} ข้อ
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            ฝึกไปแล้ว {progress.subnetStats.attempted} ข้อ • สถิติต่อเนื่องสูงสุด{' '}
+            <span className="font-mono font-semibold text-cyan-600 dark:text-cyan-400">
+              {progress.subnetStats.bestStreak}
+            </span>
           </p>
         </Card>
 
         <Card>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Mock Exam & Study Streak
+              Mock Exam ล่าสุด (30%)
             </span>
             <Flame className="h-4 w-4 text-amber-500" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">
             {latestExam ? `${latestExam.scaledScore}/1000` : `${progress.studyStreakDays} วัน`}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            สอบไปแล้ว {progress.examHistory.length} ครั้ง • ข้อผิดรอทบทวน{' '}
-            {progress.missedQuestionIds.length}
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            {latestExam ? (
+              <>
+                {latestExam.passed ? 'ผ่านเกณฑ์' : `เกณฑ์ผ่าน ${PASSING_SCALED_SCORE}`} • สอบไปแล้ว{' '}
+                {progress.examHistory.length} ครั้ง
+              </>
+            ) : (
+              <>
+                Study Streak ต่อเนื่อง • ข้อผิดรอทบทวน {progress.missedQuestionIds.length}
+              </>
+            )}
           </p>
         </Card>
       </section>
 
-      {/* Official CCNA 200-301 v1.1 Domain Blueprint */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-              สัดส่วนเนื้อหาข้อสอบ CCNA 200-301 v1.1 (Official Blueprint)
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              น้ำหนักคะแนนทั้ง 6 หมวดรวม 100% — คลิกเพื่อเข้าดูรายละเอียดแต่ละหมวด
-            </p>
-          </div>
-          <Link
-            to="/study"
-            className="inline-flex items-center gap-1 text-sm font-medium text-cyan-600 hover:text-cyan-500 dark:text-cyan-400"
-          >
-            <span>ดู Study Hub ทั้งหมด</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+      {/* Recommended Next Focus + 6-Domain Mastery Breakdown */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* Recommended Weak-Domain Focus Card */}
+        <Card className="flex flex-col justify-between border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-white to-cyan-500/5 dark:from-amber-500/10 dark:via-[#11192c] dark:to-cyan-500/5">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="amber">
+                <Target className="h-3.5 w-3.5" />
+                Recommended Next Focus
+              </Badge>
+              <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
+                Weight {readiness.recommendedDomain.weightPercent}%
+              </span>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {STUDY_DOMAINS.map((domain) => (
-            <Link key={domain.id} to={`/study/${domain.slug}`} className="block">
-              <Card interactive className="h-full">
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="cyan">Domain {domain.id}</Badge>
-                    <span className="font-mono text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-                      Weight {domain.weightPercent}%
+            <div>
+              <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                Domain {readiness.recommendedDomain.domainId}
+              </p>
+              <h3 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
+                {readiness.recommendedDomain.titleEn}
+              </h3>
+              <p className="text-sm font-medium text-cyan-700 dark:text-cyan-300">
+                {readiness.recommendedDomain.titleTh}
+              </p>
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              หมวดนี้มีระดับความชำนาญปัจจุบันอยู่ที่{' '}
+              <strong className="font-mono">
+                {readiness.recommendedDomain.masteryPercent}%
+              </strong>{' '}
+              และมีน้ำหนักข้อสอบสูงถึง{' '}
+              <strong className="font-mono">
+                {readiness.recommendedDomain.weightPercent}%
+              </strong>{' '}
+              การเก็บคะแนนหมวดนี้เพิ่มจะช่วยดันคะแนนรวมได้เร็วที่สุด
+            </p>
+
+            <div className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">บทเรียนที่จบแล้ว</span>
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  {readiness.recommendedDomain.sectionsCompleted}/
+                  {readiness.recommendedDomain.sectionsTotal}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">CLI Labs ที่ผ่าน</span>
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  {readiness.recommendedDomain.labsCompleted}/
+                  {readiness.recommendedDomain.labsTotal}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 dark:text-slate-400">ความแม่นยำ Mock Exam</span>
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                  {readiness.recommendedDomain.examAccuracyPercent !== null
+                    ? `${readiness.recommendedDomain.examAccuracyPercent}%`
+                    : 'ยังไม่เคยสอบ'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link to={`/study/${readiness.recommendedDomain.slug}`} className="flex-1">
+              <Button variant="primary" className="w-full">
+                <Compass className="h-4 w-4" />
+                <span>ลุยหมวดนี้เลย</span>
+              </Button>
+            </Link>
+          </div>
+        </Card>
+
+        {/* 6-Domain Mastery Bar Breakdown */}
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>ความชำนาญแยกตาม 6 หมวด (Official CCNA Weights)</CardTitle>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                น้ำหนักรวม 100% (20 / 20 / 25 / 10 / 15 / 10) — คลิกแต่ละหมวดเพื่อเปิดบทเรียน
+              </p>
+            </div>
+            <Link
+              to="/study"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-600 hover:text-cyan-500 dark:text-cyan-400"
+            >
+              <span>ดูหลักสูตรทั้งหมด</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </CardHeader>
+
+          <CardContent className="space-y-3.5">
+            {readiness.domainMastery.map((item) => {
+              const tone =
+                item.masteryPercent >= 75
+                  ? 'emerald'
+                  : item.masteryPercent >= 40
+                    ? 'cyan'
+                    : item.masteryPercent > 0
+                      ? 'amber'
+                      : 'cyan';
+
+              return (
+                <Link
+                  key={item.domainId}
+                  to={`/study/${item.slug}`}
+                  className="block rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 transition-colors hover:border-cyan-500/50 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/40 dark:hover:border-cyan-400/50 dark:hover:bg-slate-900/80"
+                >
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Badge variant="cyan" className="shrink-0 font-mono text-[11px]">
+                        D{item.domainId} • {item.weightPercent}%
+                      </Badge>
+                      <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {item.titleEn}
+                      </span>
+                      <span className="hidden truncate text-xs text-slate-500 sm:inline dark:text-slate-400">
+                        ({item.titleTh})
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-mono text-xs font-bold text-slate-700 dark:text-slate-200">
+                      {item.masteryPercent}%
                     </span>
                   </div>
-                  <CardTitle className="mt-1">{domain.titleEn}</CardTitle>
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                    {domain.titleTh}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <CardDescription className="line-clamp-3">
-                    {domain.descriptionTh}
-                  </CardDescription>
-                  <ProgressBar
-                    value={domain.weightPercent}
-                    max={25}
-                    size="sm"
-                    tone={domain.weightPercent >= 20 ? 'cyan' : 'emerald'}
-                    label={`สัดส่วนข้อสอบ ${domain.weightPercent}%`}
-                  />
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+                  <ProgressBar value={item.masteryPercent} size="sm" tone={tone} />
+                </Link>
+              );
+            })}
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Quick Module Launchers (5 Modules) */}
+      <section className="space-y-3">
+        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          ทางลัดเครื่องมือฝึกสอบ (Quick Launch Modules)
+        </h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <Link to="/study" className="block">
+            <Card interactive className="h-full">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-lg bg-cyan-500/15 p-2 text-cyan-600 dark:text-cyan-300">
+                  <BookOpen className="h-4 w-4" />
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  คลังบทเรียน 6 หมวด
+                </h4>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                สรุปเนื้อหาไทย + แผนภาพ Interactive SVG และ Cheat Sheet
+              </p>
+            </Card>
+          </Link>
+
+          <Link to="/labs" className="block">
+            <Card interactive className="h-full">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-lg bg-emerald-500/15 p-2 text-emerald-600 dark:text-emerald-300">
+                  <Terminal className="h-4 w-4" />
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  CLI Lab Arena
+                </h4>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                ฝึกตั้งค่า VLAN, OSPF, NAT, ACL บน Cisco IOS จำลอง ({CCNA_LABS.length} Labs)
+              </p>
+            </Card>
+          </Link>
+
+          <Link to="/subnetting" className="block">
+            <Card interactive className="h-full">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-lg bg-sky-500/15 p-2 text-sky-600 dark:text-sky-300">
+                  <Network className="h-4 w-4" />
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  ฝึกคำนวณ Subnetting
+                </h4>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                โจทย์ IPv4 / VLSM / Wildcard Mask ไม่จำกัด พร้อมเฉลยทีละขั้น
+              </p>
+            </Card>
+          </Link>
+
+          <Link to="/exam" className="block">
+            <Card interactive className="h-full">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-lg bg-indigo-500/15 p-2 text-indigo-600 dark:text-indigo-300">
+                  <ClipboardCheck className="h-4 w-4" />
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Mock Exam 200-301
+                </h4>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                สนามสอบจำลองจับเวลา & Tutor Mode ({EXAM_QUESTIONS.length} ข้อ)
+              </p>
+            </Card>
+          </Link>
+
+          <Link to="/flashcards" className="block">
+            <Card interactive className="h-full">
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-lg bg-amber-500/15 p-2 text-amber-600 dark:text-amber-300">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Flashcards & ข้อผิด
+                </h4>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                ท่องจำ Port, AD, Syslog ({FLASHCARDS.length} การ์ด) + Deck ข้อผิด
+              </p>
+            </Card>
+          </Link>
         </div>
       </section>
 
-      {/* Quick Module Launchers */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card interactive>
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-emerald-500/15 p-2.5 text-emerald-600 dark:text-emerald-300">
-              <Terminal className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4 className="font-semibold text-slate-900 dark:text-slate-100">
-                CLI Lab Arena
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                ฝึกตั้งค่า VLAN, Trunk, OSPF, NAT และ ACL บน Cisco IOS จำลอง ({CCNA_LABS.length} Labs)
-              </p>
-              <Link
-                to="/labs"
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-cyan-600 hover:text-cyan-500 dark:text-cyan-400"
-              >
-                เปิด CLI Lab Arena <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </Card>
-
-        <Card interactive>
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-cyan-500/15 p-2.5 text-cyan-600 dark:text-cyan-300">
-              <ClipboardCheck className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4 className="font-semibold text-slate-900 dark:text-slate-100">
-                Mock Exam 200-301
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                ข้อสอบจำลองภาษาอังกฤษพร้อมคำแปลและคำอธิบายไทยครบทุกตัวเลือก ({EXAM_QUESTIONS.length} ข้อ)
-              </p>
-              <Link
-                to="/exam"
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-cyan-600 hover:text-cyan-500 dark:text-cyan-400"
-              >
-                เข้าสนามสอบจำลอง <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </Card>
-
-        <Card interactive>
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-amber-500/15 p-2.5 text-amber-600 dark:text-amber-300">
-              <Layers className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4 className="font-semibold text-slate-900 dark:text-slate-100">
-                Flashcards & ทบทวนข้อผิด
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                ท่องจำ Port Numbers, AD, Syslog และคำสั่งสำคัญ ({FLASHCARDS.length} การ์ด)
-              </p>
-              <Link
-                to="/flashcards"
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-cyan-600 hover:text-cyan-500 dark:text-cyan-400"
-              >
-                เปิด Flashcards <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </Card>
-      </section>
-
-      {/* JSON Export / Import Backup Modal */}
-      <Modal
+      <ProgressBackupModal
         open={backupModalOpen}
         onClose={() => setBackupModalOpen(false)}
-        title="สำรองและกู้คืนข้อมูลการเรียน (JSON Backup)"
-        description="ข้อมูลความคืบหน้าทั้งหมดถูกเก็บไว้ในเบราว์เซอร์ของคุณ คุณสามารถส่งออกเป็นไฟล์ JSON เพื่อสำรองหรือย้ายเครื่องได้ทุกเมื่อ"
-        footer={
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                resetProgress();
-                setImportStatus({
-                  tone: 'emerald',
-                  message: 'รีเซ็ตความคืบหน้ากลับสู่ค่าเริ่มต้นแล้ว',
-                });
-              }}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>รีเซ็ตทั้งหมด</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setBackupModalOpen(false)}
-            >
-              ปิด
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900/60">
-            <div>
-              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                ส่งออกข้อมูลความคืบหน้า (Export JSON)
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                ดาวน์โหลดไฟล์สำรอง schema v{progress.version}
-              </p>
-            </div>
-            <Button size="sm" variant="primary" onClick={handleDownloadBackup}>
-              <Download className="h-3.5 w-3.5" />
-              <span>ดาวน์โหลด</span>
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="progress-json-import"
-              className="block text-sm font-medium text-slate-900 dark:text-slate-100"
-            >
-              นำเข้าข้อมูลจาก JSON (Import Backup)
-            </label>
-            <textarea
-              id="progress-json-import"
-              rows={5}
-              value={importText}
-              onChange={(event) => setImportText(event.target.value)}
-              placeholder='วางเนื้อหา JSON ที่ส่งออกจาก CCNA Mastery Hub ที่นี่...'
-              className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={handleImportSubmit}
-              disabled={importText.trim().length === 0}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              <span>ตรวจสอบและนำเข้า JSON</span>
-            </Button>
-          </div>
-
-          {importStatus && (
-            <div
-              className={[
-                'rounded-lg border px-3 py-2 text-xs font-medium',
-                importStatus.tone === 'emerald'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
-              ].join(' ')}
-            >
-              {importStatus.message}
-            </div>
-          )}
-        </div>
-      </Modal>
+      />
     </div>
   );
 }

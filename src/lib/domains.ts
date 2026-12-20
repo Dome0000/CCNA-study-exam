@@ -25,7 +25,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 75,
     descriptionTh:
       'ทำความเข้าใจบทบาทอุปกรณ์เครือข่าย (Router, L2/L3 Switch, NGFW, AP/WLC), OSI & TCP/IP Encapsulation, สายสัญญาณ Copper/Fiber, IPv4 Subnetting และ IPv6 Addressing',
-    heroImage: 'images/domain-1-fundamentals.png',
+    heroImage: 'images/network-hardware-cabling.png',
     diagramIds: ['osi-encapsulation'],
   },
   {
@@ -37,7 +37,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 80,
     descriptionTh:
       'เจาะลึก VLAN, 802.1Q Trunking, Inter-VLAN Routing, Rapid-PVST+ (STP), EtherChannel (LACP/PAgP), Cisco Discovery Protocol/LLDP และสถาปัตยกรรม Wireless LAN',
-    heroImage: 'images/domain-2-access.png',
+    heroImage: 'images/campus-architecture.png',
     diagramIds: ['vlan-trunk', 'stp-election'],
   },
   {
@@ -49,7 +49,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 95,
     descriptionTh:
       'การตัดสินใจของ Routing Table (Longest Prefix Match & Administrative Distance), Static Routing (IPv4/IPv6), Single-Area OSPFv2 Neighbor States และ First Hop Redundancy (HSRP)',
-    heroImage: 'images/domain-3-connectivity.png',
+    heroImage: 'images/campus-architecture.png',
     diagramIds: ['ospf-neighbor'],
   },
   {
@@ -61,7 +61,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 55,
     descriptionTh:
       'การตั้งค่าและวิเคราะห์ NAT/PAT, NTP, DHCP Server & Relay (ip helper-address), DNS, SNMP, Syslog Severity Levels, Per-Hop Behavior QoS และ SSH/TFTP/FTP',
-    heroImage: 'images/domain-4-services.png',
+    heroImage: 'images/wireless-lan-topology.png',
     diagramIds: ['nat-packet-flow'],
   },
   {
@@ -73,7 +73,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 70,
     descriptionTh:
       'หลักการ AAA, Device Hardening, Layer 2 Security (Port Security, DHCP Snooping, Dynamic ARP Inspection), Standard/Extended ACLs, IPsec VPN และ WPA2/WPA3 Wireless Security',
-    heroImage: 'images/domain-5-security.png',
+    heroImage: 'images/security-defense-layers.png',
     diagramIds: ['acl-direction'],
   },
   {
@@ -85,7 +85,7 @@ export const CCNA_DOMAIN_META: readonly DomainMeta[] = [
     estimatedMinutes: 50,
     descriptionTh:
       'Controller-Based Networking (SDN / Cisco Catalyst Center), REST APIs & CRUD/HTTP Verbs, JSON/YAML Data Encoding และ Configuration Management (Ansible, Terraform)',
-    heroImage: 'images/domain-6-automation.png',
+    heroImage: 'images/automation-sdn-api.png',
     diagramIds: ['sdn-rest-api-flow'],
   },
 ] as const;

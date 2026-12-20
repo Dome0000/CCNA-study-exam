@@ -1,26 +1,32 @@
 import type { StudyDomain } from '../../types';
-import { CCNA_DOMAIN_META } from '../../lib/domains';
+import { DOMAIN_1_FUNDAMENTALS } from './domain1-fundamentals';
+import { DOMAIN_2_NETWORK_ACCESS } from './domain2-network-access';
+import { DOMAIN_3_IP_CONNECTIVITY } from './domain3-ip-connectivity';
+import { DOMAIN_4_IP_SERVICES } from './domain4-ip-services';
+import { DOMAIN_5_SECURITY } from './domain5-security';
+import { DOMAIN_6_AUTOMATION } from './domain6-automation';
 
 /**
- * Phase 1 stub exporting the 6 official Cisco CCNA 200-301 v1.1 domains.
- * Phase 2 `/swarm` workers will populate full lesson sections, cheat sheets,
- * and mini quizzes per domain without modifying `src/types/*` or `src/App.tsx`.
+ * All 6 official Cisco CCNA 200-301 v1.1 study domains with exact blueprint weights (Total = 100%).
  */
-export const STUDY_DOMAINS: StudyDomain[] = CCNA_DOMAIN_META.map((meta) => ({
-  id: meta.id,
-  slug: meta.slug,
-  titleEn: meta.titleEn,
-  titleTh: meta.titleTh,
-  weightPercent: meta.weightPercent,
-  estimatedMinutes: meta.estimatedMinutes,
-  descriptionTh: meta.descriptionTh,
-  heroImage: meta.heroImage,
-  diagramIds: [...meta.diagramIds],
-  sections: [],
-  cheatSheet: [],
-  miniQuiz: [],
-}));
+export const STUDY_DOMAINS: StudyDomain[] = [
+  DOMAIN_1_FUNDAMENTALS,
+  DOMAIN_2_NETWORK_ACCESS,
+  DOMAIN_3_IP_CONNECTIVITY,
+  DOMAIN_4_IP_SERVICES,
+  DOMAIN_5_SECURITY,
+  DOMAIN_6_AUTOMATION,
+];
 
 export function getDomainBySlug(slug: string): StudyDomain | undefined {
   return STUDY_DOMAINS.find((domain) => domain.slug === slug);
 }
+
+export {
+  DOMAIN_1_FUNDAMENTALS,
+  DOMAIN_2_NETWORK_ACCESS,
+  DOMAIN_3_IP_CONNECTIVITY,
+  DOMAIN_4_IP_SERVICES,
+  DOMAIN_5_SECURITY,
+  DOMAIN_6_AUTOMATION,
+};
