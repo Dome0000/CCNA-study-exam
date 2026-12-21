@@ -14,7 +14,7 @@ import {
   getIosPrompt,
   type IosDeviceState,
 } from '../../lib/iosSimulator';
-import { Badge, Button } from '../ui';
+import { Badge } from '../ui';
 
 export interface TerminalLine {
   id: string;
@@ -202,36 +202,33 @@ export function IosTerminal({
             </Badge>
           )}
 
-          <Button
-            size="sm"
-            variant="ghost"
+          <button
+            type="button"
             onClick={() => handleShowHelp(inputValue)}
-            className="h-7 px-2 font-mono text-[11px] text-slate-300 hover:bg-slate-800 hover:text-cyan-300"
+            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-700/80 bg-slate-800/70 px-2 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:bg-slate-800 hover:text-cyan-300 focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:outline-none"
             title="แสดงคำสั่งที่รองรับ (?)"
           >
             <HelpCircle className="h-3.5 w-3.5" />
             <span>?</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
+          </button>
+          <button
+            type="button"
             onClick={onClearScreen}
-            className="h-7 px-2 font-mono text-[11px] text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-700/80 bg-slate-800/70 px-2 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-800 hover:text-white focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:outline-none"
             title="ล้างหน้าจอ Terminal"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Clear</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
+          </button>
+          <button
+            type="button"
             onClick={onResetDevice}
-            className="h-7 px-2 font-mono text-[11px] text-amber-300 hover:bg-slate-800 hover:text-amber-200"
+            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 font-mono text-[11px] font-medium text-amber-300 transition-colors hover:border-amber-400/70 hover:bg-amber-500/20 hover:text-amber-200 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
             title="รีเซ็ตอุปกรณ์นี้กลับค่าเริ่มต้น"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Device</span>
-          </Button>
+          </button>
         </div>
       </div>
 

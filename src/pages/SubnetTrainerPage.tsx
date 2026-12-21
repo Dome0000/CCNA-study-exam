@@ -416,7 +416,7 @@ export function SubnetTrainerPage() {
                     {idx + 1}
                   </span>
                   <span className="font-mono text-xs leading-6 sm:text-[13px]">
-                    {step}
+                    {step.replace(/^\d+\.\s*/, '')}
                   </span>
                 </li>
               ))}

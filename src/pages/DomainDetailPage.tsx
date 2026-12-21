@@ -110,17 +110,41 @@ export function DomainDetailPage() {
           <span>กลับไปหน้า Study Hub</span>
         </Link>
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <a href="#diagrams-section" className="hover:text-cyan-500">
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('diagrams-section')
+                ?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="cursor-pointer hover:text-cyan-500"
+          >
             Interactive Diagrams
-          </a>
+          </button>
           <span>•</span>
-          <a href="#cheatsheet-section" className="hover:text-cyan-500">
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('cheatsheet-section')
+                ?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="cursor-pointer hover:text-cyan-500"
+          >
             IOS Cheat Sheet
-          </a>
+          </button>
           <span>•</span>
-          <a href="#miniquiz-section" className="hover:text-cyan-500">
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById('miniquiz-section')
+                ?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="cursor-pointer hover:text-cyan-500"
+          >
             Mini-Quiz ({domain.miniQuiz.length})
-          </a>
+          </button>
         </div>
       </div>
 
@@ -162,13 +186,12 @@ export function DomainDetailPage() {
             <div className="flex items-center justify-between text-xs text-slate-200">
               <span>ความคืบหน้าหมวดนี้</span>
               <span className="font-mono font-semibold text-cyan-300">
-                {completedInDomain}/{domain.sections.length} หัวข้อ
+                {completedInDomain}/{domain.sections.length} หัวข้อ · {domainPercent}%
               </span>
             </div>
             <ProgressBar
               value={domainPercent}
               tone={domainPercent === 100 && domain.sections.length > 0 ? 'emerald' : 'cyan'}
-              showValue
             />
           </div>
         </div>

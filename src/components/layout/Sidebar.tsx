@@ -122,7 +122,7 @@ export function Sidebar({
       <aside
         aria-label="แถบนำทางด้านข้าง"
         className={[
-          'hidden shrink-0 flex-col border-r border-slate-200/90 bg-white transition-[width] duration-200 ease-out lg:flex dark:border-slate-800/90 dark:bg-[#0e1526]',
+          'hidden shrink-0 flex-col border-r border-slate-200/90 bg-white transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen dark:border-slate-800/90 dark:bg-[#0e1526]',
           collapsed ? 'w-[76px]' : 'w-68',
         ].join(' ')}
       >

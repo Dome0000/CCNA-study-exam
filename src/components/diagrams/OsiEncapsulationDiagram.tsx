@@ -269,7 +269,7 @@ export function OsiEncapsulationDiagram() {
               <rect
                 x="0"
                 y="0"
-                width="136"
+                width="148"
                 height="26"
                 rx="5"
                 className={
@@ -280,18 +280,18 @@ export function OsiEncapsulationDiagram() {
                 strokeWidth="1.2"
               />
               <text
-                x="68"
-                y="16"
+                x="74"
+                y="16.5"
                 textAnchor="middle"
-                className="fill-slate-800 font-mono text-[10px] font-semibold dark:fill-slate-200"
+                className="fill-slate-800 font-mono text-[9.5px] font-semibold dark:fill-slate-200"
               >
-                TCP/IP: Application (L5-7)
+                Application (L5–L7)
               </text>
 
               <rect
-                x="144"
+                x="156"
                 y="0"
-                width="120"
+                width="108"
                 height="26"
                 rx="5"
                 className={
@@ -302,10 +302,10 @@ export function OsiEncapsulationDiagram() {
                 strokeWidth="1.2"
               />
               <text
-                x="204"
-                y="16"
+                x="210"
+                y="16.5"
                 textAnchor="middle"
-                className="fill-slate-800 font-mono text-[10px] font-semibold dark:fill-slate-200"
+                className="fill-slate-800 font-mono text-[9.5px] font-semibold dark:fill-slate-200"
               >
                 Transport (L4)
               </text>
@@ -313,7 +313,7 @@ export function OsiEncapsulationDiagram() {
               <rect
                 x="272"
                 y="0"
-                width="112"
+                width="102"
                 height="26"
                 rx="5"
                 className={
@@ -324,18 +324,18 @@ export function OsiEncapsulationDiagram() {
                 strokeWidth="1.2"
               />
               <text
-                x="328"
-                y="16"
+                x="323"
+                y="16.5"
                 textAnchor="middle"
-                className="fill-slate-800 font-mono text-[10px] font-semibold dark:fill-slate-200"
+                className="fill-slate-800 font-mono text-[9.5px] font-semibold dark:fill-slate-200"
               >
                 Internet (L3)
               </text>
 
               <rect
-                x="392"
+                x="382"
                 y="0"
-                width="136"
+                width="146"
                 height="26"
                 rx="5"
                 className={
@@ -346,12 +346,12 @@ export function OsiEncapsulationDiagram() {
                 strokeWidth="1.2"
               />
               <text
-                x="460"
-                y="16"
+                x="455"
+                y="16.5"
                 textAnchor="middle"
-                className="fill-slate-800 font-mono text-[10px] font-semibold dark:fill-slate-200"
+                className="fill-slate-800 font-mono text-[9.5px] font-semibold dark:fill-slate-200"
               >
-                Network Access (L1-2)
+                Network Access (L1–L2)
               </text>
             </g>
 

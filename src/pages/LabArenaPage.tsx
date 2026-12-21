@@ -64,6 +64,18 @@ function createInitialLogs(lab: LabScenario): Record<string, TerminalLine[]> {
   return logs;
 }
 
+function getDefaultDeviceId(lab?: LabScenario): string {
+  if (!lab || lab.devices.length === 0) {
+    return '';
+  }
+  const taskDeviceId = lab.tasks[0]?.deviceId;
+  if (taskDeviceId && lab.devices.some((d) => d.id === taskDeviceId)) {
+    return taskDeviceId;
+  }
+  const firstInfraDevice = lab.devices.find((d) => d.role !== 'pc');
+  return firstInfraDevice?.id ?? lab.devices[0]?.id ?? '';
+}
+
 export function LabArenaPage() {
   const { progress, markLabCompleted } = useProgress();
 
@@ -80,8 +92,8 @@ export function LabArenaPage() {
     Record<string, IosDeviceState>
   >(() => (activeLab ? createLabSession(activeLab) : {}));
 
-  const [activeDeviceId, setActiveDeviceId] = useState<string>(
-    () => activeLab?.devices[0]?.id ?? '',
+  const [activeDeviceId, setActiveDeviceId] = useState<string>(() =>
+    getDefaultDeviceId(activeLab),
   );
 
   const [terminalLogs, setTerminalLogs] = useState<
@@ -95,7 +107,7 @@ export function LabArenaPage() {
   const handleSelectLab = useCallback((lab: LabScenario) => {
     setSelectedLabId(lab.id);
     setDeviceStates(createLabSession(lab));
-    setActiveDeviceId(lab.devices[0]?.id ?? '');
+    setActiveDeviceId(getDefaultDeviceId(lab));
     setTerminalLogs(createInitialLogs(lab));
     setShowHints(false);
     setShowSolution(false);

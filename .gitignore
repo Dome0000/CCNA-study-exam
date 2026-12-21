@@ -6,6 +6,11 @@ dist/
 dist-ssr/
 *.local
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
 # Vite & Vitest caches
 .vite/
 coverage/
@@ -16,4 +21,7 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+Desktop.ini
+*.swp
+*.swo
 *.log

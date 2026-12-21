@@ -91,6 +91,33 @@ function renderDeviceGlyph(role: LabDeviceNode['role'], isActive: boolean) {
   );
 }
 
+const X_SCALE = 1.48;
+
+function wrapSummaryLines(text: string): string[] {
+  if (text.length <= 24) {
+    return [text];
+  }
+  if (text.includes('|')) {
+    return text.split('|').map((part) => part.trim()).filter(Boolean).slice(0, 2);
+  }
+  const parenIndex = text.indexOf('(');
+  if (parenIndex > 4 && parenIndex < text.length - 4) {
+    return [text.slice(0, parenIndex).trim(), text.slice(parenIndex).trim()];
+  }
+  const slashIndex = text.indexOf(' / ');
+  if (slashIndex > 4) {
+    return [text.slice(0, slashIndex).trim(), text.slice(slashIndex + 1).trim()];
+  }
+  const mid = Math.floor(text.length / 2);
+  const splitRight = text.indexOf(' ', mid);
+  const splitLeft = text.lastIndexOf(' ', mid);
+  const splitAt = splitRight !== -1 ? splitRight : splitLeft;
+  if (splitAt > 0) {
+    return [text.slice(0, splitAt).trim(), text.slice(splitAt + 1).trim()];
+  }
+  return [text];
+}
+
 export function LabTopologySvg({
   devices,
   links,
@@ -98,21 +125,27 @@ export function LabTopologySvg({
   onSelectDevice,
   dirtyDeviceIds,
 }: LabTopologySvgProps) {
-  const deviceMap = new Map<string, LabDeviceNode>();
-  for (const device of devices) {
+  const scaledDevices = devices.map((device) => ({
+    ...device,
+    sx: device.x * X_SCALE,
+    sy: device.y,
+  }));
+
+  const deviceMap = new Map<string, (typeof scaledDevices)[number]>();
+  for (const device of scaledDevices) {
     deviceMap.set(device.id, device);
   }
 
-  // Compute safe viewBox padding around device coordinates so every lab layout scales cleanly
-  const xs = devices.map((d) => d.x);
-  const ys = devices.map((d) => d.y);
-  const minX = xs.length > 0 ? Math.min(0, Math.min(...xs) - 90) : 0;
-  const maxX = xs.length > 0 ? Math.max(560, Math.max(...xs) + 90) : 560;
-  const minY = ys.length > 0 ? Math.min(0, Math.min(...ys) - 65) : 0;
-  const maxY = ys.length > 0 ? Math.max(260, Math.max(...ys) + 85) : 260;
+  // Compute safe viewBox padding around scaled device coordinates so labels never overlap
+  const xs = scaledDevices.map((d) => d.sx);
+  const ys = scaledDevices.map((d) => d.sy);
+  const minX = xs.length > 0 ? Math.min(...xs) - 82 : 0;
+  const maxX = xs.length > 0 ? Math.max(...xs) + 82 : 760;
+  const minY = ys.length > 0 ? Math.min(...ys) - 52 : 0;
+  const maxY = ys.length > 0 ? Math.max(...ys) + 80 : 270;
 
-  const width = Math.max(400, maxX - minX);
-  const height = Math.max(220, maxY - minY);
+  const width = Math.max(540, maxX - minX);
+  const height = Math.max(240, maxY - minY);
 
   return (
     <div className="noc-grid-bg relative overflow-hidden rounded-xl border border-slate-200 bg-[#0b1325] p-3 dark:border-slate-800">
@@ -134,7 +167,7 @@ export function LabTopologySvg({
 
       <svg
         viewBox={`${minX} ${minY} ${width} ${height}`}
-        className="h-auto max-h-[290px] w-full select-none"
+        className="h-auto max-h-[310px] w-full select-none"
         role="img"
         aria-label="Network Lab Topology Diagram"
       >
@@ -146,20 +179,30 @@ export function LabTopologySvg({
             return null;
           }
 
-          const midX = (fromNode.x + toNode.x) / 2;
-          const midY = (fromNode.y + toNode.y) / 2;
-          const fromPortX = fromNode.x + (toNode.x - fromNode.x) * 0.24;
-          const fromPortY = fromNode.y + (toNode.y - fromNode.y) * 0.24;
-          const toPortX = toNode.x + (fromNode.x - toNode.x) * 0.24;
-          const toPortY = toNode.y + (fromNode.y - toNode.y) * 0.24;
+          const dx = toNode.sx - fromNode.sx;
+          const dy = toNode.sy - fromNode.sy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+
+          const portOffset = Math.min(54, dist * 0.24);
+          const midX = (fromNode.sx + toNode.sx) / 2;
+          const midY = (fromNode.sy + toNode.sy) / 2;
+          const fromPortX = fromNode.sx + ux * portOffset;
+          const fromPortY = fromNode.sy + uy * portOffset;
+          const toPortX = toNode.sx - ux * portOffset;
+          const toPortY = toNode.sy - uy * portOffset;
+          const isHorizontal = Math.abs(dy) < 20;
+          const linkLabelY = isHorizontal ? midY - 26 : midY - 12;
+          const linkLabelWidth = Math.max(76, (link.label?.length ?? 0) * 6.4 + 16);
 
           return (
             <g key={`${link.from}-${link.to}-${index}`}>
               <line
-                x1={fromNode.x}
-                y1={fromNode.y}
-                x2={toNode.x}
-                y2={toNode.y}
+                x1={fromNode.sx}
+                y1={fromNode.sy}
+                x2={toNode.sx}
+                y2={toNode.sy}
                 stroke={link.isTrunk ? '#06b6d4' : '#475569'}
                 strokeWidth={link.isTrunk ? 3 : 2}
                 strokeDasharray={link.isTrunk ? '6 3' : undefined}
@@ -168,38 +211,38 @@ export function LabTopologySvg({
               {/* Port labels */}
               <rect
                 x={fromPortX - 24}
-                y={fromPortY - 9}
+                y={fromPortY - 8}
                 width={48}
                 height={16}
                 rx={4}
                 fill="#0f172a"
                 stroke="#334155"
-                strokeWidth={0.8}
+                strokeWidth={0.9}
               />
               <text
                 x={fromPortX}
-                y={fromPortY + 3}
+                y={fromPortY + 3.5}
                 textAnchor="middle"
-                className="fill-slate-300 font-mono text-[9px]"
+                className="fill-slate-200 font-mono text-[9.5px]"
               >
                 {link.fromPort}
               </text>
 
               <rect
                 x={toPortX - 24}
-                y={toPortY - 9}
+                y={toPortY - 8}
                 width={48}
                 height={16}
                 rx={4}
                 fill="#0f172a"
                 stroke="#334155"
-                strokeWidth={0.8}
+                strokeWidth={0.9}
               />
               <text
                 x={toPortX}
-                y={toPortY + 3}
+                y={toPortY + 3.5}
                 textAnchor="middle"
-                className="fill-slate-300 font-mono text-[9px]"
+                className="fill-slate-200 font-mono text-[9.5px]"
               >
                 {link.toPort}
               </text>
@@ -208,10 +251,10 @@ export function LabTopologySvg({
               {link.label && (
                 <g>
                   <rect
-                    x={midX - Math.max(36, link.label.length * 3.4)}
-                    y={midY - 19}
-                    width={Math.max(72, link.label.length * 6.8)}
-                    height={16}
+                    x={midX - linkLabelWidth / 2}
+                    y={linkLabelY - 9}
+                    width={linkLabelWidth}
+                    height={18}
                     rx={4}
                     fill={link.isTrunk ? '#083344' : '#1e293b'}
                     stroke={link.isTrunk ? '#06b6d4' : '#475569'}
@@ -219,12 +262,12 @@ export function LabTopologySvg({
                   />
                   <text
                     x={midX}
-                    y={midY - 8}
+                    y={linkLabelY + 3.5}
                     textAnchor="middle"
                     className={
                       link.isTrunk
-                        ? 'fill-cyan-300 font-mono text-[9px] font-medium'
-                        : 'fill-slate-300 font-mono text-[9px]'
+                        ? 'fill-cyan-300 font-mono text-[9.5px] font-semibold'
+                        : 'fill-slate-200 font-mono text-[9.5px]'
                     }
                   >
                     {link.label}
@@ -236,14 +279,17 @@ export function LabTopologySvg({
         })}
 
         {/* Device Nodes */}
-        {devices.map((device) => {
+        {scaledDevices.map((device) => {
           const isActive = device.id === activeDeviceId;
           const isDirty = dirtyDeviceIds?.has(device.id) ?? false;
+          const summaryLines = device.ipSummary
+            ? wrapSummaryLines(device.ipSummary)
+            : [];
 
           return (
             <g
               key={device.id}
-              transform={`translate(${device.x}, ${device.y})`}
+              transform={`translate(${device.sx}, ${device.sy})`}
               onClick={() => onSelectDevice(device.id)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -307,28 +353,29 @@ export function LabTopologySvg({
               {/* Hostname */}
               <text
                 x={0}
-                y={38}
+                y={40}
                 textAnchor="middle"
                 className={
                   isActive
-                    ? 'fill-cyan-300 font-mono text-[12px] font-bold'
-                    : 'fill-slate-100 font-mono text-[11px] font-semibold'
+                    ? 'fill-cyan-300 font-mono text-[13px] font-bold'
+                    : 'fill-slate-100 font-mono text-[12px] font-semibold'
                 }
               >
                 {device.hostname}
               </text>
 
-              {/* IP Summary */}
-              {device.ipSummary && (
+              {/* IP Summary (wrapped cleanly onto up to 2 lines) */}
+              {summaryLines.map((line, lineIdx) => (
                 <text
+                  key={lineIdx}
                   x={0}
-                  y={52}
+                  y={55 + lineIdx * 13}
                   textAnchor="middle"
-                  className="fill-slate-400 font-mono text-[9.5px]"
+                  className="fill-slate-300 font-mono text-[10px]"
                 >
-                  {device.ipSummary}
+                  {line}
                 </text>
-              )}
+              ))}
             </g>
           );
         })}
